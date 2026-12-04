@@ -17,6 +17,8 @@
       --badge-text: #3730a3;
       --free-bg: #ecfdf5;
       --free-text: #047857;
+      --busy-bg: #fef3c7;
+      --busy-text: #92400e;
     }
     * { box-sizing: border-box; }
     body {
@@ -44,12 +46,18 @@
     }
     .brand-title { font-weight: 700; font-size: 1rem; }
     .brand-sub { font-size: 0.85rem; color: var(--muted); }
-    nav { display: flex; gap: 8px; align-items: center; }
+    nav { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .nav-btn {
-      border: 1px solid transparent; background: transparent;
-      padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 500;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.875rem;
     }
-    .nav-btn.active { background: var(--text); color: #fff; }
+    .nav-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
     .container { max-width: 920px; margin: 24px auto; padding: 0 16px 48px; }
     .topbar-meta {
       display: flex; justify-content: space-between; align-items: center;
@@ -74,25 +82,48 @@
       padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;
     }
     button.primary:hover { background: var(--primary-hover); }
-    .services-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin: 14px 0; }
+    button.secondary {
+      background: #f3f4f6; color: var(--text); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.85rem;
+    }
+    button.danger {
+      background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;
+      padding: 7px 12px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.85rem;
+    }
+    .services-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 10px; margin: 14px 0;
+    }
     .service-option {
       border: 1px solid var(--border); border-radius: 10px; padding: 12px;
       text-align: left; background: #fff; cursor: pointer;
     }
     .service-option.selected { border-color: var(--primary); background: #eff6ff; }
-    .counters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; }
+    .counters-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px; margin-top: 12px;
+    }
     .counter-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
     .status-free {
       display: inline-block; background: var(--free-bg); color: var(--free-text);
       font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
     }
+    .status-busy {
+      display: inline-block; background: var(--busy-bg); color: var(--busy-text);
+      font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    th, td {
+      text-align: left; padding: 10px 8px;
+      border-bottom: 1px solid var(--border); font-size: 0.9rem;
+    }
     .muted { color: var(--muted); font-size: 0.9rem; }
     .notice {
       margin-top: 12px; padding: 12px; border-radius: 8px;
       background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; font-size: 0.9rem;
     }
+    .hidden { display: none; }
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -101,24 +132,21 @@
       <div class="logo">AS</div>
       <div>
         <div class="brand-title">AI Smart Queue</div>
-        <div class="brand-sub">Government Service Centre · Citizen Kiosk</div>
+        <div class="brand-sub">Government Service Centre · Smart Queue Portal</div>
       </div>
     </div>
     <nav>
-      <button class="nav-btn active">Citizen</button>
-      <button class="nav-btn" onclick="alert('Staff queue view can be connected here.')">Staff login</button>
-      <button class="nav-btn" onclick="alert('Admin office & counter settings can be connected here.')">Admin login</button>
+      <button id="nav-citizen" class="nav-btn active" onclick="switchView('citizen')">Citizen</button>
+      <button id="nav-staff" class="nav-btn" onclick="switchView('staff')">Staff login</button>
+      <button id="nav-admin" class="nav-btn" onclick="switchView('admin')">Admin login</button>
     </nav>
   </header>
 
   <main class="container">
     <div class="topbar-meta">
-      <span class="pill">English</span>
+      <span class="pill" id="activeRolePill">English · Citizen Kiosk</span>
       <span id="clock"></span>
     </div>
-
-    <h1>Get a token in 3 simple steps</h1>
-    <p class="muted">Enter your details, choose a service, and receive your token immediately. Staff view the same live queue.</p>
 
     <div class="card">
       <label for="officeSelect">Office</label>
@@ -128,82 +156,129 @@
       </select>
     </div>
 
-    <div class="card">
-      <h2>1. Citizen registration</h2>
-      <p class="muted">Your details are saved in the office record. Returning with the same mobile number auto-fills your saved profile.</p>
-      <div class="grid-2">
-        <div>
-          <label for="fullName">Full name *</label>
-          <input id="fullName" type="text" placeholder="e.g. Gurpreet Singh" />
-        </div>
-        <div>
-          <label for="mobile">Mobile number</label>
-          <input id="mobile" type="tel" maxlength="10" placeholder="10 digit number" oninput="lookupMobile()" />
-        </div>
-        <div>
-          <label for="age">Age *</label>
-          <input id="age" type="number" min="1" max="120" placeholder="e.g. 62" />
-        </div>
-        <div>
-          <label for="gender">Gender</label>
-          <select id="gender">
-            <option value="">Select</option>
-            <option>Female</option>
-            <option>Male</option>
-            <option>Other</option>
-          </select>
-        </div>
-        <div>
-          <label for="address">Address</label>
-          <input id="address" type="text" placeholder="Village / mohalla, city" />
-        </div>
-        <div>
-          <label for="idType">ID type</label>
-          <select id="idType">
-            <option value="">Select</option>
-            <option>Aadhaar</option>
-            <option>Voter card</option>
-            <option>Ration card</option>
-            <option>Driving licence</option>
-            <option>Other</option>
-          </select>
-        </div>
-        <div>
-          <label for="idNumber">ID number</label>
-          <input id="idNumber" type="text" placeholder="Optional" />
-        </div>
-      </div>
-      <div style="margin-top: 12px;">
-        <label style="display: inline-flex; align-items: center; gap: 8px; font-weight: 500;">
-          <input id="emergency" type="checkbox" style="width: auto;" />
-          Emergency case (urgent assistance needed)
-        </label>
-      </div>
-      <div style="margin-top: 14px;">
-        <button class="primary" onclick="registerCitizen()">Register &amp; continue</button>
-      </div>
-      <p class="muted" style="margin-top: 10px;">Citizens aged 60 and above are automatically placed in the priority queue.</p>
-      <div id="regNotice"></div>
-    </div>
+    <!-- CITIZEN VIEW -->
+    <section id="citizenView">
+      <h1>Get a token in 3 simple steps</h1>
+      <p class="muted">Enter your details, choose a service, and receive your token immediately. Staff view the same live queue.</p>
 
-    <div class="card">
-      <h2>2. Choose a service and get a token</h2>
-      <p class="muted">Complete registration first.</p>
-      <div class="services-grid" id="servicesList"></div>
-      <button class="primary" onclick="issueToken()">Get token</button>
-      <div id="tokenResult"></div>
-    </div>
-
-    <div class="card">
-      <h2>3. Check your token status</h2>
-      <p class="muted">Enter your token number to see your queue position and estimated wait time. Status updates automatically when staff select "Call next".</p>
-      <div style="display: flex; gap: 10px; max-width: 420px;">
-        <input id="tokenLookup" type="text" placeholder="e.g. P-004" />
-        <button class="primary" onclick="checkTokenStatus()">Check status</button>
+      <div class="card">
+        <h2>1. Citizen registration</h2>
+        <p class="muted">Your details are saved in the office record. Returning with the same mobile number auto-fills your saved profile.</p>
+        <div class="grid-2">
+          <div>
+            <label for="fullName">Full name *</label>
+            <input id="fullName" type="text" placeholder="e.g. Gurpreet Singh" />
+          </div>
+          <div>
+            <label for="mobile">Mobile number</label>
+            <input id="mobile" type="tel" maxlength="10" placeholder="10 digit number" oninput="lookupMobile()" />
+          </div>
+          <div>
+            <label for="age">Age *</label>
+            <input id="age" type="number" min="1" max="120" placeholder="e.g. 62" />
+          </div>
+          <div>
+            <label for="gender">Gender</label>
+            <select id="gender">
+              <option value="">Select</option>
+              <option>Female</option>
+              <option>Male</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="address">Address</label>
+            <input id="address" type="text" placeholder="Village / mohalla, city" />
+          </div>
+          <div>
+            <label for="idType">ID type</label>
+            <select id="idType">
+              <option value="">Select</option>
+              <option>Aadhaar</option>
+              <option>Voter card</option>
+              <option>Ration card</option>
+              <option>Driving licence</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="idNumber">ID number</label>
+            <input id="idNumber" type="text" placeholder="Optional" />
+          </div>
+        </div>
+        <div style="margin-top: 12px;">
+          <label style="display: inline-flex; align-items: center; gap: 8px; font-weight: 500;">
+            <input id="emergency" type="checkbox" style="width: auto;" /> Emergency case (urgent assistance needed)
+          </label>
+        </div>
+        <div style="margin-top: 14px;">
+          <button class="primary" onclick="registerCitizen()">Register &amp; continue</button>
+        </div>
+        <p class="muted" style="margin-top: 10px;">Citizens aged 60 and above are automatically placed in the priority queue.</p>
+        <div id="regNotice"></div>
       </div>
-      <div id="statusResult"></div>
-    </div>
 
+      <div class="card">
+        <h2>2. Choose a service and get a token</h2>
+        <p class="muted">Complete registration first.</p>
+        <div class="services-grid" id="servicesList"></div>
+        <button class="primary" onclick="issueToken()">Get token</button>
+        <div id="tokenResult"></div>
+      </div>
+
+      <div class="card">
+        <h2>3. Check your token status</h2>
+        <p class="muted">Enter your token number to see your queue position and estimated wait time. Status updates automatically when staff select "Call next".</p>
+        <div style="display: flex; gap: 10px; max-width: 420px;">
+          <input id="tokenLookup" type="text" placeholder="e.g. P-001" />
+          <button class="primary" onclick="checkTokenStatus()">Check status</button>
+        </div>
+        <div id="statusResult"></div>
+      </div>
+    </section>
+
+    <!-- STAFF VIEW -->
+    <section id="staffView" class="hidden">
+      <div class="card">
+        <h2>Staff Queue Console</h2>
+        <p class="muted">Call the next citizen by priority (Emergency → 60+ Senior → Standard) and complete served tokens.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px;">
+          <select id="staffCounterSelect" style="max-width: 240px;"></select>
+          <button class="primary" onclick="callNextToSelectedCounter()">Call next</button>
+        </div>
+        <div id="staffNotice"></div>
+
+        <table style="margin-top: 16px;">
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th>Citizen</th>
+              <th>Service</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Counter</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="staffQueueBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ADMIN VIEW -->
+    <section id="adminView" class="hidden">
+      <div class="card">
+        <h2>Admin Control Panel</h2>
+        <p class="muted">Monitor live office load and reset queue data for testing or end-of-day operations.</p>
+        <div class="grid-2" id="adminStats" style="margin: 14px 0;"></div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="danger" onclick="resetCurrentOfficeQueue()">Reset current office queue</button>
+        </div>
+        <div id="adminNotice"></div>
+      </div>
+    </section>
+
+    <!-- SHARED LIVE COUNTER BOARD & RUSH -->
     <div class="card">
       <h2>Live counter board</h2>
       <p class="muted" id="counterBoardSub"></p>
@@ -225,8 +300,6 @@
         <tbody id="rushBody"></tbody>
       </table>
     </div>
-
-    <p class="muted">This kiosk can be placed at office reception. Every device displays the same queue because data is stored on the server. Each office keeps separate data — switch offices using the dropdown above.</p>
   </main>
 
   <script>
@@ -238,7 +311,10 @@
       { id: "aadhaar", prefix: "A", icon: "🪪", name: "Aadhaar & ID Services", counters: ["C7", "C8"], avgMin: 7 }
     ];
 
+    const ALL_COUNTERS = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8"];
+
     const state = {
+      currentView: "citizen",
       selectedServiceId: "pension",
       registeredCitizen: null,
       profilesByMobile: {},
@@ -248,6 +324,25 @@
       },
       counterSeq: 1
     };
+
+    function switchView(view) {
+      state.currentView = view;
+      document.getElementById("citizenView").classList.toggle("hidden", view !== "citizen");
+      document.getElementById("staffView").classList.toggle("hidden", view !== "staff");
+      document.getElementById("adminView").classList.toggle("hidden", view !== "admin");
+
+      document.getElementById("nav-citizen").classList.toggle("active", view === "citizen");
+      document.getElementById("nav-staff").classList.toggle("active", view === "staff");
+      document.getElementById("nav-admin").classList.toggle("active", view === "admin");
+
+      const labels = {
+        citizen: "English · Citizen Kiosk",
+        staff: "Staff Console · Active Queue",
+        admin: "Admin Portal · Operations"
+      };
+      document.getElementById("activeRolePill").textContent = labels[view];
+      renderAll();
+    }
 
     function updateClock() {
       const now = new Date();
@@ -273,7 +368,8 @@
       const emergency = document.getElementById("emergency").checked;
 
       if (!fullName || !age) {
-        document.getElementById("regNotice").innerHTML = `<div class="notice" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;">Please enter both Full name and Age.</div>`;
+        document.getElementById("regNotice").innerHTML =
+          `<div class="notice" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;">Please enter both Full name and Age.</div>`;
         return;
       }
 
@@ -296,7 +392,8 @@
         ? "Emergency priority queue"
         : (age >= 60 ? "Senior citizen priority queue (60+)" : "Standard queue");
 
-      document.getElementById("regNotice").innerHTML = `<div class="notice">Registered <strong>${fullName}</strong> — assigned to <strong>${tierLabel}</strong>.</div>`;
+      document.getElementById("regNotice").innerHTML =
+        `<div class="notice">Registered <strong>${fullName}</strong> — assigned to <strong>${tierLabel}</strong>.</div>`;
     }
 
     function selectService(id) {
@@ -304,11 +401,17 @@
       renderServices();
     }
 
+    function sortQueue(queue) {
+      queue.sort((a, b) => (a.priority - b.priority) || (a.createdAt - b.createdAt));
+    }
+
     function issueToken() {
       if (!state.registeredCitizen) {
-        document.getElementById("tokenResult").innerHTML = `<div class="notice" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;">Please complete citizen registration first.</div>`;
+        document.getElementById("tokenResult").innerHTML =
+          `<div class="notice" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;">Please complete citizen registration first.</div>`;
         return;
       }
+
       const office = document.getElementById("officeSelect").value;
       const service = SERVICES.find(s => s.id === state.selectedServiceId);
       const num = String(state.counterSeq++).padStart(3, "0");
@@ -319,15 +422,17 @@
         serviceId: service.id,
         citizen: state.registeredCitizen,
         priority: state.registeredCitizen.priority,
+        status: "Waiting",
+        counter: null,
         createdAt: Date.now()
       };
 
       const queue = state.queuesByOffice[office];
       queue.push(entry);
-      queue.sort((a, b) => (a.priority - b.priority) || (a.createdAt - b.createdAt));
+      sortQueue(queue);
 
-      const serviceQueue = queue.filter(q => q.serviceId === service.id);
-      const pos = serviceQueue.findIndex(q => q.token === tokenCode);
+      const waitingList = queue.filter(q => q.serviceId === service.id && q.status === "Waiting");
+      const pos = Math.max(0, waitingList.findIndex(q => q.token === tokenCode));
       const estWait = Math.ceil((pos / service.counters.length) * service.avgMin);
 
       document.getElementById("tokenResult").innerHTML = `
@@ -344,13 +449,22 @@
       const item = queue.find(q => q.token.toUpperCase() === query);
 
       if (!item) {
-        document.getElementById("statusResult").innerHTML = `<div class="notice" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;">Token not found in this office queue.</div>`;
+        document.getElementById("statusResult").innerHTML =
+          `<div class="notice" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;">Token not found in this office queue.</div>`;
         return;
       }
 
       const service = SERVICES.find(s => s.id === item.serviceId);
-      const serviceQueue = queue.filter(q => q.serviceId === item.serviceId);
-      const pos = serviceQueue.findIndex(q => q.token === item.token);
+      if (item.status === "Serving") {
+        document.getElementById("statusResult").innerHTML = `
+          <div class="notice">
+            Token <strong>${item.token}</strong> (${service.name}) is currently <strong>Serving at ${item.counter}</strong>.
+          </div>`;
+        return;
+      }
+
+      const waitingList = queue.filter(q => q.serviceId === item.serviceId && q.status === "Waiting");
+      const pos = Math.max(0, waitingList.findIndex(q => q.token === item.token));
       const estWait = Math.ceil((pos / service.counters.length) * service.avgMin);
 
       document.getElementById("statusResult").innerHTML = `
@@ -359,12 +473,111 @@
         </div>`;
     }
 
+    function callNextToSelectedCounter() {
+      const counter = document.getElementById("staffCounterSelect").value;
+      const office = document.getElementById("officeSelect").value;
+      const queue = state.queuesByOffice[office];
+      sortQueue(queue);
+
+      const nextItem = queue.find(q => q.status === "Waiting");
+      if (!nextItem) {
+        document.getElementById("staffNotice").innerHTML =
+          `<div class="notice" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;">No waiting tokens in queue right now.</div>`;
+        return;
+      }
+
+      // Free any previous token on this counter
+      queue.forEach(q => {
+        if (q.counter === counter && q.status === "Serving") {
+          q.status = "Completed";
+        }
+      });
+
+      nextItem.status = "Serving";
+      nextItem.counter = counter;
+
+      document.getElementById("staffNotice").innerHTML =
+        `<div class="notice">Called token <strong>${nextItem.token}</strong> (${nextItem.citizen.fullName}) to <strong>${counter}</strong>.</div>`;
+      renderAll();
+    }
+
+    function completeToken(tokenCode) {
+      const office = document.getElementById("officeSelect").value;
+      const queue = state.queuesByOffice[office];
+      const item = queue.find(q => q.token === tokenCode);
+      if (item) {
+        item.status = "Completed";
+      }
+      renderAll();
+    }
+
+    function resetCurrentOfficeQueue() {
+      const office = document.getElementById("officeSelect").value;
+      state.queuesByOffice[office] = [];
+      document.getElementById("adminNotice").innerHTML =
+        `<div class="notice">Queue cleared for selected office.</div>`;
+      renderAll();
+    }
+
+    function priorityLabel(p) {
+      if (p === 1) return "Emergency";
+      if (p === 2) return "Senior (60+)";
+      return "Standard";
+    }
+
+    function renderStaffOptions() {
+      const select = document.getElementById("staffCounterSelect");
+      if (!select) return;
+      const currentVal = select.value;
+      select.innerHTML = ALL_COUNTERS.map(c => `<option value="${c}">${c}</option>`).join("");
+      if (currentVal) select.value = currentVal;
+    }
+
+    function renderStaffAndAdmin() {
+      const office = document.getElementById("officeSelect").value;
+      const queue = state.queuesByOffice[office];
+      const activeRows = queue.filter(q => q.status !== "Completed");
+
+      const tbody = document.getElementById("staffQueueBody");
+      if (tbody) {
+        tbody.innerHTML = activeRows.length
+          ? activeRows.map(q => {
+              const srv = SERVICES.find(s => s.id === q.serviceId);
+              return `
+                <tr>
+                  <td><strong>${q.token}</strong></td>
+                  <td>${q.citizen.fullName}</td>
+                  <td>${srv ? srv.name : q.serviceId}</td>
+                  <td>${priorityLabel(q.priority)}</td>
+                  <td><span class="${q.status === "Serving" ? "status-busy" : "status-free"}">${q.status}</span></td>
+                  <td>${q.counter || "-"}</td>
+                  <td class="row-actions">
+                    <button class="secondary" onclick="completeToken('${q.token}')">Complete</button>
+                  </td>
+                </tr>`;
+            }).join("")
+          : `<tr><td colspan="7" class="muted">No active tokens in queue.</td></tr>`;
+      }
+
+      const statsEl = document.getElementById("adminStats");
+      if (statsEl) {
+        const waitingTotal = queue.filter(q => q.status === "Waiting").length;
+        const servingTotal = queue.filter(q => q.status === "Serving").length;
+        const completedTotal = queue.filter(q => q.status === "Completed").length;
+        statsEl.innerHTML = `
+          <div class="counter-box"><strong>Waiting Tokens</strong><div style="font-size:1.4rem;font-weight:700;">${waitingTotal}</div></div>
+          <div class="counter-box"><strong>Currently Serving</strong><div style="font-size:1.4rem;font-weight:700;">${servingTotal}</div></div>
+          <div class="counter-box"><strong>Completed Today</strong><div style="font-size:1.4rem;font-weight:700;">${completedTotal}</div></div>
+        `;
+      }
+    }
+
     function renderServices() {
       const office = document.getElementById("officeSelect").value;
       const queue = state.queuesByOffice[office];
       const container = document.getElementById("servicesList");
       container.innerHTML = SERVICES.map(s => {
-        const waiting = queue.filter(q => q.serviceId === s.id).length;
+        const waiting = queue.filter(q => q.serviceId === s.id && q.status === "Waiting").length;
         const selected = s.id === state.selectedServiceId ? "selected" : "";
         return `
           <button type="button" class="service-option ${selected}" onclick="selectService('${s.id}')">
@@ -377,26 +590,33 @@
     function renderCountersAndRush() {
       const officeSelect = document.getElementById("officeSelect");
       const officeLabel = officeSelect.options[officeSelect.selectedIndex].text.split("—")[0].trim();
-      document.getElementById("counterBoardSub").textContent = `${officeLabel} — see which counter is serving which token.`;
+      document.getElementById("counterBoardSub").textContent =
+        `${officeLabel} — see which counter is serving which token.`;
 
       const queue = state.queuesByOffice[officeSelect.value];
       const countersHtml = [];
+
       SERVICES.forEach(s => {
         s.counters.forEach(c => {
+          const servingToken = queue.find(q => q.counter === c && q.status === "Serving");
+          const badge = servingToken
+            ? `<span class="status-busy">Serving ${servingToken.token}</span>`
+            : `<span class="status-free">Free</span>`;
           countersHtml.push(`
             <div class="counter-box">
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <strong>COUNTER ${c.replace("C", "")}</strong>
-                <span class="status-free">Free</span>
+                ${badge}
               </div>
               <div class="muted" style="margin-top:6px;">${s.name}</div>
             </div>`);
         });
       });
+
       document.getElementById("countersGrid").innerHTML = countersHtml.join("");
 
       document.getElementById("rushBody").innerHTML = SERVICES.map(s => {
-        const waiting = queue.filter(q => q.serviceId === s.id).length;
+        const waiting = queue.filter(q => q.serviceId === s.id && q.status === "Waiting").length;
         return `
           <tr>
             <td>${s.icon} ${s.name}</td>
@@ -408,8 +628,10 @@
     }
 
     function renderAll() {
+      renderStaffOptions();
       renderServices();
       renderCountersAndRush();
+      renderStaffAndAdmin();
     }
 
     updateClock();
